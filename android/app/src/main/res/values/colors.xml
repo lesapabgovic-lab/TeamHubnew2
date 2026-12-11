@@ -1,0 +1,9 @@
+<resources>
+    <color name="teamhub_primary">#7C3AED</color>
+    <color name="teamhub_primary_dark">#5B21B6</color>
+    <color name="teamhub_background">#10101A</color>
+    <color name="teamhub_surface">#191927</color>
+    <color name="teamhub_text">#F7F4FF</color>
+    <color name="teamhub_muted">#B9B3C9</color>
+    <color name="teamhub_white">#FFFFFF</color>
+</resources>

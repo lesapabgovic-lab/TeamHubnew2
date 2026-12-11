@@ -1,0 +1,19 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+uploads/
+*.db
+*.sqlite
+*.sqlite3
+
+# Android / Gradle
+.gradle/
+local.properties
+**/build/
+*.iml
+.idea/
+*.jks
+*.keystore

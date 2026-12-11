@@ -1,0 +1,23 @@
+#!/usr/bin/env sh
+# Lightweight Gradle bootstrapper for TEAM HUB. Downloads the pinned Gradle version
+# on first use, then runs it. Android SDK must still be installed separately.
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+GRADLE_VERSION="8.9"
+GRADLE_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}/teamhub-bootstrap/gradle-${GRADLE_VERSION}"
+if [ ! -x "$GRADLE_HOME_DIR/bin/gradle" ]; then
+  command -v curl >/dev/null 2>&1 || { echo "curl is required to download Gradle" >&2; exit 1; }
+  command -v unzip >/dev/null 2>&1 || { echo "unzip is required to unpack Gradle" >&2; exit 1; }
+  mkdir -p "$(dirname "$GRADLE_HOME_DIR")"
+  TMP_ZIP="${TMPDIR:-/tmp}/teamhub-gradle-${GRADLE_VERSION}.zip"
+  echo "Downloading Gradle ${GRADLE_VERSION}..."
+  curl --fail --location --retry 3 "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" --output "$TMP_ZIP"
+  TMP_DIR="${TMPDIR:-/tmp}/teamhub-gradle-unpack-${GRADLE_VERSION}"
+  rm -rf "$TMP_DIR"
+  mkdir -p "$TMP_DIR"
+  unzip -q "$TMP_ZIP" -d "$TMP_DIR"
+  rm -rf "$GRADLE_HOME_DIR"
+  mv "$TMP_DIR/gradle-${GRADLE_VERSION}" "$GRADLE_HOME_DIR"
+  rm -rf "$TMP_DIR" "$TMP_ZIP"
+fi
+exec "$GRADLE_HOME_DIR/bin/gradle" -p "$SCRIPT_DIR" "$@"
