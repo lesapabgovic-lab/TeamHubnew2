@@ -144,13 +144,13 @@ class MainActivity : ComponentActivity() {
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
-                    progress.visibility = View.VISIBLE
-                    progress.progress = 5
+                    this@MainActivity.progress.visibility = View.VISIBLE
+                    this@MainActivity.progress.progress = 5
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    progress.visibility = View.GONE
+                    this@MainActivity.progress.visibility = View.GONE
                     CookieManager.getInstance().flush()
                 }
 
@@ -168,8 +168,9 @@ class MainActivity : ComponentActivity() {
 
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                    this@MainActivity.progress.progress = newProgress
+                    this@MainActivity.progress.visibility =
+                        if (newProgress >= 100) View.GONE else View.VISIBLE
                 }
 
                 override fun onShowFileChooser(
