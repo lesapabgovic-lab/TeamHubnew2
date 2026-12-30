@@ -3,7 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val configuredServer = (project.findProperty("teamHubUrl") as String?)?.trim().orEmpty()
+val configuredServer = (project.findProperty("teamHubUrl") as String?)?.trim()
+    ?.takeIf { it.isNotEmpty() }
+    ?: "http://127.0.0.1:5000"
 val escapedServer = configuredServer.replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {

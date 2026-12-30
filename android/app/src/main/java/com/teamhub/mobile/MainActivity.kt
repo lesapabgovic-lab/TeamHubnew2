@@ -39,7 +39,7 @@ import androidx.core.view.WindowInsetsCompat
 
 /**
  * Native Android shell for the TEAM HUB Flask application.
- * The application data and API remain on the configured HTTPS server.
+ * The application data and API remain on the configured TEAM HUB server.
  */
 class MainActivity : ComponentActivity() {
     private val prefs by lazy { getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
@@ -304,14 +304,14 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }
         val description = TextView(this).apply {
-            text = "Укажи адрес опубликованного сайта. Приложение подключится к твоему серверу и откроет рабочее пространство команды."
+            text = "Укажи адрес локального сервера, например http://127.0.0.1:5000."
             textSize = 14f
             setTextColor(Color.rgb(185, 179, 201))
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, dp(22))
         }
         val field = EditText(this).apply {
-            hint = "https://your-team-hub.onrender.com"
+            hint = "http://127.0.0.1:5000"
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             setTextColor(Color.WHITE)
@@ -328,7 +328,7 @@ class MainActivity : ComponentActivity() {
             setOnClickListener {
                 val normalized = normalizeServerUrl(field.text.toString())
                 if (normalized == null) {
-                    field.error = "Введи корректный HTTPS-адрес сервера"
+                    field.error = "Введи корректный адрес сервера"
                     return@setOnClickListener
                 }
                 currentServerUrl = normalized
@@ -339,7 +339,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val note = TextView(this).apply {
-            text = "Нужен действующий HTTPS-адрес Render. Сам сервер и база данных продолжают работать онлайн."
+            text = "По умолчанию используется локальный сервер http://127.0.0.1:5000."
             textSize = 12f
             setTextColor(Color.rgb(139, 133, 158))
             gravity = Gravity.CENTER
@@ -360,7 +360,7 @@ class MainActivity : ComponentActivity() {
             setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
             setText(currentServerUrl.substringBefore("/miniapp"))
-            hint = "https://your-team-hub.onrender.com"
+            hint = "http://127.0.0.1:5000"
         }
         val padding = dp(22)
         val container = LinearLayout(this).apply {
@@ -382,7 +382,7 @@ class MainActivity : ComponentActivity() {
             .setPositiveButton("Сохранить") { _, _ ->
                 val normalized = normalizeServerUrl(input.text.toString())
                 if (normalized == null) {
-                    Toast.makeText(this, "Нужен корректный HTTPS-адрес.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Нужен корректный адрес сервера.", Toast.LENGTH_LONG).show()
                 } else {
                     currentServerUrl = normalized
                     prefs.edit().putString(KEY_SERVER_URL, currentServerUrl).apply()
@@ -397,16 +397,24 @@ class MainActivity : ComponentActivity() {
         var value = raw.trim()
         if (value.isBlank()) return null
         if (!value.startsWith("https://", ignoreCase = true) && !value.startsWith("http://", ignoreCase = true)) {
-            value = "https://$value"
+            value = if (value.startsWith("localhost", ignoreCase = true) ||
+                value.startsWith("127.0.0.1", ignoreCase = true)
+            ) "http://$value" else "https://$value"
         }
         val uri = runCatching { Uri.parse(value) }.getOrNull() ?: return null
-        if (!uri.scheme.equals("https", ignoreCase = true)) return null
+        if (!uri.scheme.equals("https", ignoreCase = true) &&
+            !uri.scheme.equals("http", ignoreCase = true)
+        ) return null
         if (uri.host.isNullOrBlank() || uri.userInfo != null) return null
-        if (uri.host.equals("localhost", true) || uri.host == "127.0.0.1") return null
+        val isLocalHttp =
+            uri.scheme.equals("http", ignoreCase = true) &&
+                (uri.host.equals("localhost", true) || uri.host == "127.0.0.1")
+        val isHttps = uri.scheme.equals("https", ignoreCase = true)
+        if (!isHttps && !isLocalHttp) return null
         val path = (uri.path ?: "").trimEnd('/')
         val finalPath = if (path.isBlank()) "/miniapp" else path
         return uri.buildUpon()
-            .scheme("https")
+            .scheme(if (isHttps) "https" else "http")
             .path(finalPath)
             .clearQuery()
             .fragment(null)
@@ -416,7 +424,7 @@ class MainActivity : ComponentActivity() {
 
     private fun isTrustedServerUri(uri: Uri): Boolean {
         val trusted = runCatching { Uri.parse(currentServerUrl) }.getOrNull() ?: return false
-        return uri.scheme.equals("https", true) &&
+        return (uri.scheme.equals("https", true) || uri.scheme.equals("http", true)) &&
             uri.host.equals(trusted.host, true) &&
             (uri.port == -1 || trusted.port == -1 || uri.port == trusted.port)
     }
@@ -441,8 +449,8 @@ class MainActivity : ComponentActivity() {
 
     private fun enqueueDownload(url: String, userAgent: String, contentDisposition: String?, mimeType: String?) {
         val uri = runCatching { Uri.parse(url) }.getOrNull()
-        if (uri == null || !uri.scheme.equals("https", true)) {
-            Toast.makeText(this, "Разрешены только защищённые HTTPS-загрузки.", Toast.LENGTH_LONG).show()
+        if (uri == null || (!uri.scheme.equals("https", true) && !uri.scheme.equals("http", true))) {
+            Toast.makeText(this, "Ссылка загрузки не поддерживается.", Toast.LENGTH_LONG).show()
             return
         }
         if (!isTrustedServerUri(uri)) {

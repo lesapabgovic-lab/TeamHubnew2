@@ -22,11 +22,14 @@ class AndroidPackagingTests(unittest.TestCase):
         self.assertIn("minSdk = 26", gradle)
         self.assertIn('jvmTarget = "17"', gradle)
 
-    def test_manifest_requires_internet_and_forbids_cleartext(self):
+    def test_manifest_requires_internet_and_limits_loopback_cleartext(self):
         manifest = self.read("android/app/src/main/AndroidManifest.xml")
+        network_config = self.read("android/app/src/main/res/xml/network_security_config.xml")
         self.assertIn('android.permission.INTERNET', manifest)
-        self.assertIn('android:usesCleartextTraffic="false"', manifest)
+        self.assertIn('android:usesCleartextTraffic="true"', manifest)
         self.assertIn('@xml/network_security_config', manifest)
+        self.assertIn('127.0.0.1', network_config)
+        self.assertIn('localhost', network_config)
 
     def test_native_webview_supports_file_picker_and_downloads(self):
         kotlin = self.read("android/app/src/main/java/com/teamhub/mobile/MainActivity.kt")
@@ -34,10 +37,12 @@ class AndroidPackagingTests(unittest.TestCase):
         self.assertIn("DownloadManager.Request", kotlin)
         self.assertIn("CookieManager.getInstance().getCookie(url)", kotlin)
 
-    def test_server_is_configurable_and_https_only(self):
+    def test_server_is_configurable_for_https_or_local_http(self):
         kotlin = self.read("android/app/src/main/java/com/teamhub/mobile/MainActivity.kt")
         self.assertIn("normalizeServerUrl", kotlin)
         self.assertIn('uri.scheme.equals("https", ignoreCase = true)', kotlin)
+        self.assertIn('uri.scheme.equals("http", ignoreCase = true)', kotlin)
+        self.assertIn("127.0.0.1", kotlin)
         self.assertIn('getString(KEY_SERVER_URL', kotlin)
 
     def test_external_urls_are_separated_from_trusted_webview_origin(self):
